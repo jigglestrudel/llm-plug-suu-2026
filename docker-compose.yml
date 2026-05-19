@@ -1,9 +1,9 @@
 services:
   prometheus:
-    image: prom/prometheus:v2.54.1
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v2.54.1}
     container_name: llm-plug-prometheus
     ports:
-      - "9090:9090"
+      - "${PROMETHEUS_HOST_PORT:-9090}:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     command:
@@ -21,7 +21,31 @@ services:
     environment:
       LLM_PROVIDER: ${LLM_PROVIDER:-mock}
       LLM_MODEL: ${LLM_MODEL:-mock-observability-bot}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-512}
+      LLM_SYSTEM_PROMPT: ${LLM_SYSTEM_PROMPT:-You are a short practical observability assistant. Answer in Polish.}
       LLM_API_URL: ${LLM_API_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      ANTHROPIC_API_URL: ${ANTHROPIC_API_URL:-https://api.anthropic.com/v1/messages}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_VERSION: ${ANTHROPIC_VERSION:-2023-06-01}
     ports:
-      - "8000:8000"
+      - "${CHATBOT_HOST_PORT:-8000}:8000"
+
+  load-generator:
+    build:
+      context: ./load-generator
+    container_name: llm-plug-load-generator
+    profiles:
+      - load
+    environment:
+      CHATBOT_URL: ${CHATBOT_URL:-http://llm-chatbot:8000/chat}
+      LOAD_INTERVAL_SECONDS: ${LOAD_INTERVAL_SECONDS:-30}
+      LOAD_REQUEST_TIMEOUT_SECONDS: ${LOAD_REQUEST_TIMEOUT_SECONDS:-45}
+      LOAD_PROMPT_MODE: ${LOAD_PROMPT_MODE:-random_text}
+      LOAD_RANDOM_TEXT_MIN_WORDS: ${LOAD_RANDOM_TEXT_MIN_WORDS:-80}
+      LOAD_RANDOM_TEXT_MAX_WORDS: ${LOAD_RANDOM_TEXT_MAX_WORDS:-180}
+      LOAD_RANDOM_TEXT_TOPICS: ${LOAD_RANDOM_TEXT_TOPICS:-observability|cloud monitoring|incident response}
+      LOAD_RANDOM_TEXT_PROMPT_TEMPLATE: ${LOAD_RANDOM_TEXT_PROMPT_TEMPLATE:-Wygeneruj losowy tekst po polsku na temat '{topic}'. Tekst ma miec okolo {word_count} slow. Nie dodawaj list punktowanych ani metakomentarza.}
+      LOAD_PROMPTS: ${LOAD_PROMPTS:-Jakie metryki Prometheusa sa najwazniejsze dla obserwowalnosci LLM?}
+    depends_on:
+      - llm-chatbot
