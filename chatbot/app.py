@@ -13,6 +13,16 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "mock")
 LLM_MODEL = os.getenv("LLM_MODEL", "mock-observability-bot")
 LLM_API_URL = os.getenv("LLM_API_URL", "")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "512"))
+LLM_SYSTEM_PROMPT = os.getenv(
+    "LLM_SYSTEM_PROMPT",
+    "You are a short, practical observability assistant. Answer in Polish.",
+)
+ANTHROPIC_API_URL = os.getenv(
+    "ANTHROPIC_API_URL", "https://api.anthropic.com/v1/messages"
+)
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+ANTHROPIC_VERSION = os.getenv("ANTHROPIC_VERSION", "2023-06-01")
 
 HTTP_REQUESTS_TOTAL = Counter(
     "chatbot_http_requests_total",
@@ -95,13 +105,11 @@ def openai_compatible_chat(message: str) -> dict[str, Any]:
 
     payload = {
         "model": LLM_MODEL,
+        "max_tokens": LLM_MAX_TOKENS,
         "messages": [
             {
                 "role": "system",
-                "content": (
-                    "You are a short, practical observability assistant. "
-                    "Answer in Polish unless the user asks otherwise."
-                ),
+                "content": LLM_SYSTEM_PROMPT,
             },
             {"role": "user", "content": message},
         ],
@@ -126,7 +134,55 @@ def openai_compatible_chat(message: str) -> dict[str, Any]:
     }
 
 
+def anthropic_chat(message: str) -> dict[str, Any]:
+    if not ANTHROPIC_API_KEY:
+        raise RuntimeError("ANTHROPIC_API_KEY is required for anthropic provider")
+
+    payload = {
+        "model": LLM_MODEL,
+        "max_tokens": LLM_MAX_TOKENS,
+        "system": LLM_SYSTEM_PROMPT,
+        "messages": [
+            {
+                "role": "user",
+                "content": message,
+            }
+        ],
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": ANTHROPIC_VERSION,
+    }
+
+    response = requests.post(
+        ANTHROPIC_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=30,
+    )
+    response.raise_for_status()
+    data = response.json()
+
+    text_parts = [
+        block.get("text", "")
+        for block in data.get("content", [])
+        if block.get("type") == "text"
+    ]
+    answer = "\n".join(part for part in text_parts if part).strip()
+    usage = data.get("usage", {})
+
+    return {
+        "answer": answer,
+        "prompt_tokens": usage.get("input_tokens", estimate_tokens(message)),
+        "completion_tokens": usage.get("output_tokens", estimate_tokens(answer)),
+    }
+
+
 def call_llm(message: str) -> dict[str, Any]:
+    if LLM_PROVIDER == "anthropic":
+        return anthropic_chat(message)
+
     if LLM_PROVIDER == "openai_compatible":
         return openai_compatible_chat(message)
 
