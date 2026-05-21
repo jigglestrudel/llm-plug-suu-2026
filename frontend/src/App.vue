@@ -62,6 +62,8 @@
 <script setup>
 import { ref, nextTick, onMounted, watch } from 'vue'
 
+const API_BASE_URL = import.meta.env.VITE_CHATBOT_API_URL || 'http://localhost:8000'
+
 const input = ref('')
 const loading = ref(false)
 const messages = ref([])
@@ -74,7 +76,7 @@ const selectedModel = ref('')
 
 async function fetchModels() {
   try {
-    const res = await fetch('http://localhost:8000/models')
+    const res = await fetch(`${API_BASE_URL}/models`)
     const data = await res.json()
     providers.value = data.providers
     
@@ -101,7 +103,7 @@ watch(selectedProviderId, () => {
 })
 
 async function sendChatRequest(messageText) {
-  const res = await fetch('http://localhost:8000/chat', {
+  const res = await fetch(`${API_BASE_URL}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ 
@@ -158,7 +160,7 @@ async function generateTraffic() {
   
   try {
     const promises = Array.from({ length: 5 }).map((_, idx) => 
-      fetch('http://localhost:8000/chat', {
+      fetch(`${API_BASE_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

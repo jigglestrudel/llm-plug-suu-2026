@@ -5,6 +5,7 @@ LLM plugin project for the Environment of Services Implementation course, Summer
 The project runs a local observability demo composed of:
 
 - `llm-chatbot` - FastAPI chatbot service exposing `/chat`, `/models` and `/metrics`,
+- `frontend` - Vue/Vite web UI served by nginx,
 - `prometheus` - metrics collector scraping the chatbot every 5 seconds,
 - `grafana` - Grafana OSS with the Grafana LLM App plugin and a provisioned Prometheus datasource,
 - `load-generator` - optional profile that continuously sends requests to the chatbot.
@@ -39,6 +40,8 @@ Core ports and images:
 PROMETHEUS_IMAGE=prom/prometheus:v2.54.1
 PROMETHEUS_HOST_PORT=9090
 CHATBOT_HOST_PORT=8000
+FRONTEND_HOST_PORT=8080
+FRONTEND_CHATBOT_API_URL=http://localhost:8000
 ```
 
 Chatbot LLM configuration:
@@ -141,6 +144,7 @@ Open the services:
 
 - Chatbot API: `http://localhost:8000`
 - Chatbot metrics: `http://localhost:8000/metrics`
+- Frontend UI: `http://localhost:8080`
 - Prometheus: `http://localhost:9090`
 - Grafana: `http://localhost:3000`
 
