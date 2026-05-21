@@ -122,25 +122,90 @@ The user interacts with Grafana through dashboards. Data is retrieved from a dat
 
 ## 4.4 Notes
 
-At this stage, the architecture is presented at a high level. A more detailed architecture will be provided in later stages of the project.
+This section presents the conceptual architecture. The implemented Docker Compose architecture is described in detail in section 5.
 
 ## 5. Detailed architecture
-TODO
+
+The implemented demo environment is based on Docker Compose and consists of four main services: `llm-chatbot`, `prometheus`, `grafana`, and the optional `load-generator`. The current detailed architecture is shown below.
+
+![Detailed architecture](images/detailedArch.png)
+
+The `llm-chatbot` service is a FastAPI application built from the `./chatbot` directory. It exposes a `/chat` endpoint for user or generated prompts, a `/models` endpoint for available provider information, and a `/metrics` endpoint with Prometheus-compatible observability metrics. The chatbot can run in a local mock mode or call an external LLM provider.
+
+Prometheus runs as a separate container and scrapes the chatbot metrics endpoint every 5 seconds using the configuration mounted from `./prometheus/prometheus.yml`. Grafana is provisioned with Prometheus as the default datasource using `./grafana/provisioning/datasources/datasource.yml`. Grafana also installs the `grafana-llm-app` plugin and can connect to an OpenAI-compatible or Azure OpenAI endpoint through environment variables.
+
+The optional `load-generator` service belongs to the Docker Compose `load` profile. It periodically sends `/chat` requests to the chatbot in order to produce realistic request, latency, error, and token metrics for Prometheus and Grafana dashboards.
+
+The main data flow is:
+
+1. A user or the load generator sends a request to `llm-chatbot`.
+2. The chatbot either returns a mock response or forwards the prompt to a configured LLM provider.
+3. The chatbot exposes request counts, latency histograms, error counts, token counters, and in-flight request gauges on `/metrics`.
+4. Prometheus scrapes `llm-chatbot:8000/metrics`.
+5. Grafana reads metrics from Prometheus through the provisioned datasource.
+6. The Grafana LLM plugin can call the configured external LLM endpoint to support dashboard analysis.
 
 ## 6. Environment configuration
-TODO
+
+Runtime configuration is handled through Docker Compose environment variables. The repository contains `.env.example`, which should be copied to `.env` for local runs. Real API keys should be stored only in the local `.env` file and should not be committed.
+
+The most important configuration groups are:
+
+- service ports: `PROMETHEUS_HOST_PORT`, `CHATBOT_HOST_PORT`, and Grafana port `3000`,
+- chatbot provider selection: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_MAX_TOKENS`, and `LLM_SYSTEM_PROMPT`,
+- provider credentials: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or generic `LLM_API_KEY`,
+- provider endpoints: `ANTHROPIC_API_URL`, `OPENAI_API_URL`, `GEMINI_API_URL`, or generic `LLM_API_URL`,
+- load generator settings: `LOAD_INTERVAL_SECONDS`, `LOAD_PROMPT_MODE`, `LOAD_RANDOM_TEXT_*`, and `LOAD_PROMPTS`,
+- Grafana LLM plugin settings: `GF_INSTALL_PLUGINS`, `GF_LLM_PLUGIN_PROVIDER`, `GF_LLM_PLUGIN_OPENAI_API_KEY`, and `GF_LLM_PLUGIN_OPENAI_URL`.
+
+By default, the chatbot uses `LLM_PROVIDER=mock`, so the demo can be started without external credentials. To use a real model, the provider and corresponding API key must be configured in `.env`.
 
 ## 7. Installation
-TODO
+
+The detailed launch instructions are maintained in the repository `README.md`. In short, the local environment requires Docker and Docker Compose. The recommended setup flow is:
+
+1. Copy `.env.example` to `.env`.
+2. Adjust ports and API keys if needed.
+3. Start the stack with Docker Compose.
+4. Open Grafana, Prometheus, or the chatbot API in the browser.
+
+The README contains the exact commands for starting the base stack, starting the optional load generator profile, testing the chatbot endpoint, and stopping the containers.
 
 ## 8. Demo deployment
-TODO
+
+The base demo is deployed locally with Docker Compose. It starts the chatbot, Prometheus, and Grafana containers. The optional load generator can be enabled with the `load` profile when continuous traffic is needed for dashboards and metric analysis.
+
+After deployment, the available endpoints are:
+
+- Chatbot API: `http://localhost:8000`,
+- Chatbot metrics: `http://localhost:8000/metrics`,
+- Prometheus UI: `http://localhost:9090`,
+- Grafana UI: `http://localhost:3000`.
+
+Grafana uses Docker volumes for persistent data and installed plugins. Prometheus configuration and Grafana datasource provisioning are mounted from the repository, so these files can be versioned and reviewed together with the application code.
 
 ## 9. Demo description
-TODO
+
+The demonstration shows how LLM functionality can be connected with observability tooling. The chatbot receives natural language prompts and exposes operational metrics for each request. Prometheus collects these metrics, while Grafana visualizes them and can use the LLM plugin to support interpretation.
+
+A typical demo scenario is:
+
+1. Start the stack according to the README instructions.
+2. Send a manual request to the chatbot or start the load generator.
+3. Observe metrics in Prometheus.
+4. Open Grafana and inspect the Prometheus datasource.
+5. Use the Grafana LLM plugin with a configured external LLM endpoint to assist with analysis.
 
 ## 10. Summary
-TODO
+
+The project provides a working local demonstration of LLM-assisted observability in Grafana. The environment combines a metric-emitting chatbot service, Prometheus scraping, Grafana visualization, and optional generated traffic. The architecture can be started without external credentials in mock mode, while real LLM integrations can be enabled through environment variables.
 
 ## 11. References
-TODO
+
+- Project README: `../README.md`
+- Docker Compose configuration: `../docker-compose.yml`
+- Prometheus configuration: `../prometheus/prometheus.yml`
+- Grafana datasource provisioning: `../grafana/provisioning/datasources/datasource.yml`
+- Grafana LLM App Plugin documentation
+- Prometheus documentation
+- Docker Compose documentation

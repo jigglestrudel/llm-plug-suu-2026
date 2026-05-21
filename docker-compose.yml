@@ -12,7 +12,8 @@ services:
       - "--web.console.libraries=/usr/share/prometheus/console_libraries"
       - "--web.console.templates=/usr/share/prometheus/consoles"
     depends_on:
-      - llm-chatbot
+      llm-chatbot:
+        condition: service_healthy
 
   llm-chatbot:
     build:
@@ -34,6 +35,24 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "${CHATBOT_HOST_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_CHATBOT_API_URL: ${FRONTEND_CHATBOT_API_URL:-http://localhost:8000}
+    container_name: llm-plug-frontend
+    ports:
+      - "${FRONTEND_HOST_PORT:-8080}:80"
+    depends_on:
+      llm-chatbot:
+        condition: service_healthy
 
   load-generator:
     build:
@@ -52,7 +71,8 @@ services:
       LOAD_RANDOM_TEXT_PROMPT_TEMPLATE: ${LOAD_RANDOM_TEXT_PROMPT_TEMPLATE:-Wygeneruj losowy tekst po polsku na temat '{topic}'. Tekst ma miec okolo {word_count} slow. Nie dodawaj list punktowanych ani metakomentarza.}
       LOAD_PROMPTS: ${LOAD_PROMPTS:-Jakie metryki Prometheusa sa najwazniejsze dla obserwowalnosci LLM?}
     depends_on:
-      - llm-chatbot
+      llm-chatbot:
+        condition: service_healthy
 
   grafana:
     image: grafana/grafana-oss:12.3.1
@@ -66,13 +86,13 @@ services:
     depends_on:
       - prometheus
     environment:
-      - GF_INSTALL_PLUGINS=grafana-llm-app
-      - GF_LLM_PLUGIN_PROVIDER=openai
-      - GF_LLM_PLUGIN_OPENAI_API_KEY=<add your key>
-      - GF_LLM_PLUGIN_OPENAI_URL=https://tjanik-suu-resource.services.ai.azure.com/
-      - GF_PLUGINS_ENABLE_ALPHA=grafana-llm-app
-      - GF_LIVE_ENABLED=false
-      - GF_PLUGINS_EX_FEATURES_ENABLED=false
+      - GF_INSTALL_PLUGINS=${GF_INSTALL_PLUGINS:-grafana-llm-app}
+      - GF_LLM_PLUGIN_PROVIDER=${GF_LLM_PLUGIN_PROVIDER:-openai}
+      - GF_LLM_PLUGIN_OPENAI_API_KEY=${GF_LLM_PLUGIN_OPENAI_API_KEY:-}
+      - GF_LLM_PLUGIN_OPENAI_URL=${GF_LLM_PLUGIN_OPENAI_URL:-https://api.openai.com/v1}
+      - GF_PLUGINS_ENABLE_ALPHA=${GF_PLUGINS_ENABLE_ALPHA:-grafana-llm-app}
+      - GF_LIVE_ENABLED=${GF_LIVE_ENABLED:-false}
+      - GF_PLUGINS_EX_FEATURES_ENABLED=${GF_PLUGINS_EX_FEATURES_ENABLED:-false}
 
 
 volumes:
