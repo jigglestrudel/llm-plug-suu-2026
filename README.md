@@ -15,7 +15,11 @@ The project runs a local observability demo composed of:
 - PowerShell or another shell capable of running Docker commands,
 - an LLM API key only when using a real provider. The default `mock` provider does not require external credentials.
 
-## Quick start
+## Environment configuration
+
+Configure the environment before starting Docker Compose. Docker Compose reads
+`.env` and shell environment variables when containers are created; changing
+them after `docker compose up` does not update already running containers.
 
 Create local environment configuration:
 
@@ -23,10 +27,114 @@ Create local environment configuration:
 Copy-Item .env.example .env
 ```
 
-Start the main stack:
+Edit `.env` and choose the provider you want to run. The default `mock`
+provider works without API keys.
+
+All configurable values are listed in `.env.example`. Do not commit real API
+keys.
+
+Core ports and images:
+
+```text
+PROMETHEUS_IMAGE=prom/prometheus:v2.54.1
+PROMETHEUS_HOST_PORT=9090
+CHATBOT_HOST_PORT=8000
+```
+
+Chatbot LLM configuration:
+
+```text
+LLM_PROVIDER=mock
+LLM_MODEL=mock-observability-bot
+LLM_MAX_TOKENS=512
+LLM_SYSTEM_PROMPT=You are a short practical observability assistant. Answer in Polish.
+```
+
+Supported `LLM_PROVIDER` values:
+
+- `mock` - local deterministic mock, no API key required,
+- `openai` - uses `OPENAI_API_URL` and `OPENAI_API_KEY`,
+- `anthropic` - uses `ANTHROPIC_API_URL`, `ANTHROPIC_API_KEY` and `ANTHROPIC_VERSION`,
+- `gemini` - uses `GEMINI_API_URL` and `GEMINI_API_KEY`,
+- `openai_compatible` - uses generic `LLM_API_URL` and `LLM_API_KEY`.
+
+Example Anthropic configuration:
+
+```text
+LLM_PROVIDER=anthropic
+LLM_MODEL=claude-3-5-haiku-latest
+ANTHROPIC_API_KEY=<anthropic-api-key>
+ANTHROPIC_API_URL=https://api.anthropic.com/v1/messages
+ANTHROPIC_VERSION=2023-06-01
+```
+
+Example OpenAI-compatible configuration:
+
+```text
+LLM_PROVIDER=openai_compatible
+LLM_MODEL=<model-name>
+LLM_API_URL=<chat-completions-compatible-endpoint>
+LLM_API_KEY=<api-key>
+```
+
+Grafana LLM App configuration:
+
+```text
+GF_INSTALL_PLUGINS=grafana-llm-app
+GF_LLM_PLUGIN_PROVIDER=openai
+GF_LLM_PLUGIN_OPENAI_API_KEY=<openai-or-azure-openai-key>
+GF_LLM_PLUGIN_OPENAI_URL=https://api.openai.com/v1
+GF_PLUGINS_ENABLE_ALPHA=grafana-llm-app
+GF_LIVE_ENABLED=false
+GF_PLUGINS_EX_FEATURES_ENABLED=false
+```
+
+For Azure OpenAI, set `GF_LLM_PLUGIN_OPENAI_URL` to the Azure endpoint used by
+the plugin and provide the matching API key.
+
+Load generator configuration:
+
+```text
+CHATBOT_URL=http://llm-chatbot:8000/chat
+LOAD_INTERVAL_SECONDS=30
+LOAD_REQUEST_TIMEOUT_SECONDS=45
+LOAD_PROMPT_MODE=random_text
+LOAD_RANDOM_TEXT_MIN_WORDS=80
+LOAD_RANDOM_TEXT_MAX_WORDS=180
+LOAD_RANDOM_TEXT_TOPICS=observability|cloud monitoring|incident response
+```
+
+Use static prompts instead:
+
+```text
+LOAD_PROMPT_MODE=static_prompts
+LOAD_PROMPTS=Prompt one|Prompt two|Prompt three
+```
+
+You can also set values only for the current PowerShell session instead of
+writing secrets to `.env`:
+
+```powershell
+$env:LLM_PROVIDER="anthropic"
+$env:LLM_MODEL="claude-3-5-haiku-latest"
+$env:LLM_MAX_TOKENS="256"
+$env:ANTHROPIC_API_KEY="<anthropic-api-key>"
+$env:LOAD_INTERVAL_SECONDS="60"
+```
+
+## Quick start
+
+After configuring `.env` or shell variables, start the main stack:
 
 ```powershell
 docker compose up -d --build
+```
+
+If you changed environment values after containers were already running,
+recreate the containers:
+
+```powershell
+docker compose up -d --build --force-recreate
 ```
 
 Open the services:
@@ -86,87 +194,6 @@ Check active chatbot configuration:
 ```powershell
 Invoke-RestMethod http://localhost:8000/ | ConvertTo-Json
 docker compose exec -T llm-chatbot printenv LLM_PROVIDER LLM_MODEL
-```
-
-## Environment configuration
-
-All configurable values are listed in `.env.example`. Copy it to `.env` and edit the local file. Do not commit real API keys.
-
-Core ports and images:
-
-```text
-PROMETHEUS_IMAGE=prom/prometheus:v2.54.1
-PROMETHEUS_HOST_PORT=9090
-CHATBOT_HOST_PORT=8000
-```
-
-Chatbot LLM configuration:
-
-```text
-LLM_PROVIDER=mock
-LLM_MODEL=mock-observability-bot
-LLM_MAX_TOKENS=512
-LLM_SYSTEM_PROMPT=You are a short practical observability assistant. Answer in Polish.
-```
-
-Supported `LLM_PROVIDER` values:
-
-- `mock` - local deterministic mock, no API key required,
-- `openai` - uses `OPENAI_API_URL` and `OPENAI_API_KEY`,
-- `anthropic` - uses `ANTHROPIC_API_URL`, `ANTHROPIC_API_KEY` and `ANTHROPIC_VERSION`,
-- `gemini` - uses `GEMINI_API_URL` and `GEMINI_API_KEY`,
-- `openai_compatible` - uses generic `LLM_API_URL` and `LLM_API_KEY`.
-
-Example Anthropic configuration:
-
-```text
-LLM_PROVIDER=anthropic
-LLM_MODEL=claude-3-5-haiku-latest
-ANTHROPIC_API_KEY=<anthropic-api-key>
-ANTHROPIC_API_URL=https://api.anthropic.com/v1/messages
-ANTHROPIC_VERSION=2023-06-01
-```
-
-Example OpenAI-compatible configuration:
-
-```text
-LLM_PROVIDER=openai_compatible
-LLM_MODEL=<model-name>
-LLM_API_URL=<chat-completions-compatible-endpoint>
-LLM_API_KEY=<api-key>
-```
-
-Grafana LLM App configuration:
-
-```text
-GF_INSTALL_PLUGINS=grafana-llm-app
-GF_LLM_PLUGIN_PROVIDER=openai
-GF_LLM_PLUGIN_OPENAI_API_KEY=<openai-or-azure-openai-key>
-GF_LLM_PLUGIN_OPENAI_URL=https://api.openai.com/v1
-GF_PLUGINS_ENABLE_ALPHA=grafana-llm-app
-GF_LIVE_ENABLED=false
-GF_PLUGINS_EX_FEATURES_ENABLED=false
-```
-
-For Azure OpenAI, set `GF_LLM_PLUGIN_OPENAI_URL` to the Azure endpoint used by the plugin and provide the matching API key.
-
-Load generator configuration:
-
-```text
-CHATBOT_URL=http://llm-chatbot:8000/chat
-LOAD_INTERVAL_SECONDS=30
-LOAD_REQUEST_TIMEOUT_SECONDS=45
-LOAD_PROMPT_MODE=random_text
-LOAD_RANDOM_TEXT_MIN_WORDS=80
-LOAD_RANDOM_TEXT_MAX_WORDS=180
-LOAD_RANDOM_TEXT_TOPICS=observability|cloud monitoring|incident response
-```
-
-Use static prompts instead:
-
-```text
-LOAD_PROMPT_MODE=static_prompts
-LOAD_PROMPTS=Prompt one|Prompt two|Prompt three
 ```
 
 ## Architecture notes
