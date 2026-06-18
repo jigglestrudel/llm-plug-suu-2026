@@ -1,219 +1,212 @@
-# llm-plug-suu-2026
+# LLM-Plug Demonstration of LLM Plugin Usage
 
-LLM plugin project for the Environment of Services Implementation course, Summer 2026, AGH University.
+# 1. Introduction
 
-The project runs a local observability demo composed of:
+The aim of this project is to demonstrate the usage of Large Language Model (LLM) functionalities within the Grafana environment using the Grafana LLM App Plugin.
 
-- `llm-chatbot` - FastAPI chatbot service exposing `/chat`, `/models` and `/metrics`,
-- `frontend` - Vue/Vite web UI served by nginx,
-- `prometheus` - metrics collector scraping the chatbot every 5 seconds,
-- `grafana` - Grafana OSS with the Grafana LLM App plugin and a provisioned Prometheus datasource,
-- `load-generator` - optional profile that continuously sends requests to the chatbot.
+The project focuses on showing how integration with a language model (e.g., via the OpenAI API) can support observability data analysis, dashboard interpretation, and decision-making based on data.
 
-## Prerequisites
+As part of the project, a demonstration environment will be prepared to enable:
+- configuration of the Grafana LLM Plugin,
+- integration with an LLM service,
+- presentation of a practical use-case scenario.
 
-- Docker with Docker Compose v2,
-- PowerShell or another shell capable of running Docker commands,
-- an LLM API key only when using a real provider. The default `mock` provider does not require external credentials.
+The project is classified as a demonstration project (Project Type 4), meaning that the main outcome will be a working demo along with documentation and analysis of the results.
 
-## Environment configuration
+# 2. Theoretical background / technology stack
 
-Configure the environment before starting Docker Compose. Docker Compose reads
-`.env` and shell environment variables when containers are created; changing
-them after `docker compose up` does not update already running containers.
+## 2.1 Grafana and observability
 
-Create local environment configuration:
+Grafana is a platform used for data visualization, system monitoring, and analysis of metrics and logs. It is widely used in the field of observability, where it enables:
+- monitoring of system states,
+- analysis of metrics and logs,
+- visualization of data through dashboards,
+- support for troubleshooting and diagnostics.
 
-```powershell
-Copy-Item .env.example .env
-```
+## 2.2 Large Language Models (LLM)
 
-Edit `.env` and choose the provider you want to run. The default `mock`
-provider works without API keys.
+Large Language Models (LLMs) are artificial intelligence models capable of processing and generating text. They can be used for:
+- generating summaries,
+- interpreting data,
+- answering user questions,
+- supporting analysis and decision-making.
 
-All configurable values are listed in `.env.example`. Do not commit real API
-keys.
+In the context of observability, LLMs can assist in interpreting data, detecting anomalies, and suggesting possible causes of system issues.
 
-Core ports and images:
+## 2.3 Grafana LLM App Plugin
 
-```text
-PROMETHEUS_IMAGE=prom/prometheus:v2.54.1
-PROMETHEUS_HOST_PORT=9090
-CHATBOT_HOST_PORT=8000
-FRONTEND_HOST_PORT=8080
-FRONTEND_CHATBOT_API_URL=http://localhost:8000
-```
+The Grafana LLM App Plugin enables integration of Grafana with LLM-based services. It centralizes access to LLM functionalities and simplifies interaction with language models.
 
-Chatbot LLM configuration:
+LLM features are not enabled by default and require:
+- plugin activation,
+- configuration of the integration,
+- approval of limited data sharing with the OpenAI API.
 
-```text
-LLM_PROVIDER=mock
-LLM_MODEL=mock-observability-bot
-LLM_MAX_TOKENS=512
-LLM_SYSTEM_PROMPT=You are a short practical observability assistant. Answer in Polish.
-```
+## 2.4 OpenAI API
 
-Supported `LLM_PROVIDER` values:
+The OpenAI API is an external service that provides access to language models. In this project, it will serve as the backend for LLM functionalities.
 
-- `mock` - local deterministic mock, no API key required,
-- `openai` - uses `OPENAI_API_URL` and `OPENAI_API_KEY`,
-- `anthropic` - uses `ANTHROPIC_API_URL`, `ANTHROPIC_API_KEY` and `ANTHROPIC_VERSION`,
-- `gemini` - uses `GEMINI_API_URL` and `GEMINI_API_KEY`,
-- `openai_compatible` - uses generic `LLM_API_URL` and `LLM_API_KEY`.
+## 2.5 Proposed technology stack
 
-Example Anthropic configuration:
+The project will use the following technologies:
+- Grafana / Grafana Cloud,
+- Grafana LLM App Plugin,
+- OpenAI API,
+- sample data source (e.g., test metrics),
+- Docker (optional, for environment setup),
+- GitHub (project repository).
 
-```text
-LLM_PROVIDER=anthropic
-LLM_MODEL=claude-3-5-haiku-latest
-ANTHROPIC_API_KEY=<anthropic-api-key>
-ANTHROPIC_API_URL=https://api.anthropic.com/v1/messages
-ANTHROPIC_VERSION=2023-06-01
-```
+# 3. Case study concept description
 
-Example OpenAI-compatible configuration:
+## 3.1 Objective of the demonstration
 
-```text
-LLM_PROVIDER=openai_compatible
-LLM_MODEL=<model-name>
-LLM_API_URL=<chat-completions-compatible-endpoint>
-LLM_API_KEY=<api-key>
-```
+The objective of the demonstration is to show how LLM-based functionalities in Grafana can support data analysis and dashboard interpretation.
 
-Grafana LLM App configuration:
+The demo aims to answer the following questions:
+- how to configure the Grafana LLM Plugin,
+- how to connect it to the OpenAI API,
+- how LLM can be used in practice for data analysis,
+- what benefits this approach provides.
 
-```text
-GF_INSTALL_PLUGINS=grafana-llm-app
-GF_LLM_PLUGIN_PROVIDER=openai
-GF_LLM_PLUGIN_OPENAI_API_KEY=<openai-or-azure-openai-key>
-GF_LLM_PLUGIN_OPENAI_URL=https://api.openai.com/v1
-GF_PLUGINS_ENABLE_ALPHA=grafana-llm-app
-GF_LIVE_ENABLED=false
-GF_PLUGINS_EX_FEATURES_ENABLED=false
-```
+## 3.2 Demonstration scenario
 
-For Azure OpenAI, set `GF_LLM_PLUGIN_OPENAI_URL` to the Azure endpoint used by
-the plugin and provide the matching API key.
+The planned demonstration scenario includes:
 
-Load generator configuration:
+1. Launching the Grafana environment.
+2. Configuring the Grafana LLM Plugin.
+3. Connecting to the OpenAI API.
+4. Preparing a dashboard with sample data.
+5. Executing LLM-based queries (e.g., summarizing or analyzing data).
+6. Interpreting the obtained results.
 
-```text
-CHATBOT_URL=http://llm-chatbot:8000/chat
-LOAD_INTERVAL_SECONDS=30
-LOAD_REQUEST_TIMEOUT_SECONDS=45
-LOAD_PROMPT_MODE=random_text
-LOAD_RANDOM_TEXT_MIN_WORDS=80
-LOAD_RANDOM_TEXT_MAX_WORDS=180
-LOAD_RANDOM_TEXT_TOPICS=observability|cloud monitoring|incident response
-```
+## 3.3 Example use cases
 
-Use static prompts instead:
+The demonstration will include the following use cases:
+- generating a summary of a dashboard,
+- identifying anomalies in the data,
+- explaining changes in metrics,
+- suggesting possible corrective actions.
 
-```text
-LOAD_PROMPT_MODE=static_prompts
-LOAD_PROMPTS=Prompt one|Prompt two|Prompt three
-```
+## 3.4 Expected outcome
 
-You can also set values only for the current PowerShell session instead of
-writing secrets to `.env`:
+The expected result of the project is a working demo where a user can utilize LLM to analyze data within Grafana.
 
-```powershell
-$env:LLM_PROVIDER="anthropic"
-$env:LLM_MODEL="claude-3-5-haiku-latest"
-$env:LLM_MAX_TOKENS="256"
-$env:ANTHROPIC_API_KEY="<anthropic-api-key>"
-$env:LOAD_INTERVAL_SECONDS="60"
-```
+Additionally, the project will include documentation describing the architecture, configuration, demonstration process, and results.
 
-## Quick start
+# 4. Case study high level architecture
 
-After configuring `.env` or shell variables, start the main stack:
+## 4.1 Architecture overview
 
-```powershell
-docker compose up -d --build
-```
+The system architecture consists of the following components:
 
-If you changed environment values after containers were already running,
-recreate the containers:
+- user,
+- Grafana user interface (Grafana UI),
+- Grafana LLM Plugin,
+- OpenAI API,
+- data source.
 
-```powershell
-docker compose up -d --build --force-recreate
-```
+The user interacts with Grafana through dashboards. Data is retrieved from a data source and visualized. The LLM plugin enables analysis and interpretation of data using a language model.
 
-Open the services:
+## 4.2 Data flow
 
-- Chatbot API: `http://localhost:8000`
-- Chatbot metrics: `http://localhost:8000/metrics`
-- Frontend UI: `http://localhost:8080`
-- Prometheus: `http://localhost:9090`
-- Grafana: `http://localhost:3000`
+1. Grafana retrieves data from the data source.
+2. Data is displayed on a dashboard.
+3. The user triggers an LLM-based function.
+4. The plugin sends a request to the OpenAI API.
+5. The model processes the input and generates a response.
+6. The result is displayed in Grafana.
 
-Stop the stack:
+## 4.3 High-level architecture diagram
 
-```powershell
-docker compose down
-```
+![diagram](docs/images/archDiagram1.png)
 
-Remove Grafana volumes as well:
+## 4.4 Notes
 
-```powershell
-docker compose down -v
-```
+This section presents the conceptual architecture. The implemented Docker Compose architecture is described in detail in section 5.
 
-## Run with generated traffic
+## 5. Detailed architecture
 
-The load generator is disabled by default and is attached to the `load` profile. Start the full demo with generated chatbot traffic:
+The implemented demo environment is based on Docker Compose and consists of four main services: `llm-chatbot`, `prometheus`, `grafana`, and the optional `load-generator`. The current detailed architecture is shown below.
 
-```powershell
-docker compose --profile load up -d --build
-```
+![Detailed architecture](docs/images/detailedArch.png)
 
-The generator sends a request to `http://llm-chatbot:8000/chat` every `LOAD_INTERVAL_SECONDS` seconds. Stop only the generator:
+The `llm-chatbot` service is a FastAPI application built from the `./chatbot` directory. It exposes a `/chat` endpoint for user or generated prompts, a `/models` endpoint for available provider information, and a `/metrics` endpoint with Prometheus-compatible observability metrics. The chatbot can run in a local mock mode or call an external LLM provider.
 
-```powershell
-docker compose --profile load stop load-generator
-```
+Prometheus runs as a separate container and scrapes the chatbot metrics endpoint every 5 seconds using the configuration mounted from `./prometheus/prometheus.yml`. Grafana is provisioned with Prometheus as the default datasource using `./grafana/provisioning/datasources/datasource.yml`. Grafana also installs the `grafana-llm-app` plugin and can connect to an OpenAI-compatible or Azure OpenAI endpoint through environment variables.
 
-Recreate the full demo from a clean state:
+The optional `load-generator` service belongs to the Docker Compose `load` profile. It periodically sends `/chat` requests to the chatbot in order to produce realistic request, latency, error, and token metrics for Prometheus and Grafana dashboards.
 
-```powershell
-docker compose --profile load down -v
-docker compose --profile load up -d --build --force-recreate
-```
+The main data flow is:
 
-## Test the chatbot
+1. A user or the load generator sends a request to `llm-chatbot`.
+2. The chatbot either returns a mock response or forwards the prompt to a configured LLM provider.
+3. The chatbot exposes request counts, latency histograms, error counts, token counters, and in-flight request gauges on `/metrics`.
+4. Prometheus scrapes `llm-chatbot:8000/metrics`.
+5. Grafana reads metrics from Prometheus through the provisioned datasource.
+6. The Grafana LLM plugin can call the configured external LLM endpoint to support dashboard analysis.
 
-Send a test request:
+## 6. Environment configuration
 
-```powershell
-Invoke-RestMethod `
-  -Uri http://localhost:8000/chat `
-  -Method Post `
-  -ContentType "application/json" `
-  -Body '{"message":"Jak Prometheus obserwuje chatbota LLM?"}'
-```
+Runtime configuration is handled through Docker Compose environment variables. The repository contains `.env.example`, which should be copied to `.env` for local runs. Real API keys should be stored only in the local `.env` file and should not be committed.
 
-Check active chatbot configuration:
+The most important configuration groups are:
 
-```powershell
-Invoke-RestMethod http://localhost:8000/ | ConvertTo-Json
-docker compose exec -T llm-chatbot printenv LLM_PROVIDER LLM_MODEL
-```
+- service ports: `PROMETHEUS_HOST_PORT`, `CHATBOT_HOST_PORT`, and Grafana port `3000`,
+- chatbot provider selection: `LLM_PROVIDER`, `LLM_MODEL`, `LLM_MAX_TOKENS`, and `LLM_SYSTEM_PROMPT`,
+- provider credentials: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, or generic `LLM_API_KEY`,
+- provider endpoints: `ANTHROPIC_API_URL`, `OPENAI_API_URL`, `GEMINI_API_URL`, or generic `LLM_API_URL`,
+- load generator settings: `LOAD_INTERVAL_SECONDS`, `LOAD_PROMPT_MODE`, `LOAD_RANDOM_TEXT_*`, and `LOAD_PROMPTS`,
+- Grafana LLM plugin settings: `GF_INSTALL_PLUGINS`, `GF_LLM_PLUGIN_PROVIDER`, `GF_LLM_PLUGIN_OPENAI_API_KEY`, and `GF_LLM_PLUGIN_OPENAI_URL`.
 
-## Architecture notes
+By default, the chatbot uses `LLM_PROVIDER=mock`, so the demo can be started without external credentials. To use a real model, the provider and corresponding API key must be configured in `.env`.
 
-Prometheus reads its scrape configuration from `./prometheus/prometheus.yml`, mounted read-only into the container. Grafana provisions Prometheus as the default datasource from `./grafana/provisioning/datasources/datasource.yml` and stores persistent data in the `grafana-storage` Docker volume. The optional `grafana-plugins` volume keeps installed plugins between runs.
+## 7. Installation
 
-The detailed architecture diagram is stored in `docs/images/detailedArch.png`. The project report in `docs/report.md` references it in the detailed architecture section.
+The detailed launch instructions are maintained in the repository `startup.md`. In short, the local environment requires Docker and Docker Compose. The recommended setup flow is:
 
-## Useful PromQL queries
+1. Copy `.env.example` to `.env`.
+2. Adjust ports and API keys if needed.
+3. Start the stack with Docker Compose.
+4. Open Grafana, Prometheus, or the chatbot API in the browser.
 
-```promql
-llm_chat_requests_total
-rate(llm_chat_requests_total[1m])
-histogram_quantile(0.95, rate(llm_chat_latency_seconds_bucket[5m]))
-llm_chat_errors_total
-llm_chat_prompt_tokens_total
-llm_chat_completion_tokens_total
-llm_chat_inflight_requests
-```
+The `startup.md` contains the exact commands for starting the base stack, starting the optional load generator profile, testing the chatbot endpoint, and stopping the containers.
+
+## 8. Demo deployment
+
+The base demo is deployed locally with Docker Compose. It starts the chatbot, Prometheus, and Grafana containers. The optional load generator can be enabled with the `load` profile when continuous traffic is needed for dashboards and metric analysis.
+
+After deployment, the available endpoints are:
+
+- Chatbot API: `http://localhost:8000`,
+- Chatbot metrics: `http://localhost:8000/metrics`,
+- Prometheus UI: `http://localhost:9090`,
+- Grafana UI: `http://localhost:3000`.
+
+Grafana uses Docker volumes for persistent data and installed plugins. Prometheus configuration and Grafana datasource provisioning are mounted from the repository, so these files can be versioned and reviewed together with the application code.
+
+## 9. Demo description
+
+The demonstration shows how LLM functionality can be connected with observability tooling. The chatbot receives natural language prompts and exposes operational metrics for each request. Prometheus collects these metrics, while Grafana visualizes them and can use the LLM plugin to support interpretation.
+
+A typical demo scenario is:
+
+1. Start the stack according to the start-up instructions.
+2. Send a manual request to the chatbot or start the load generator.
+3. Observe metrics in Prometheus.
+4. Open Grafana and inspect the Prometheus datasource.
+5. Use the Grafana LLM plugin with a configured external LLM endpoint to assist with analysis.
+
+## 10. Summary
+
+The project provides a working local demonstration of LLM-assisted observability in Grafana. The environment combines a metric-emitting chatbot service, Prometheus scraping, Grafana visualization, and optional generated traffic. The architecture can be started without external credentials in mock mode, while real LLM integrations can be enabled through environment variables.
+
+## 11. References
+
+- Project raport: `../README.md`
+- Project start-up instruction: `../startup.md`
+- Docker Compose configuration: `../docker-compose.yml`
+- Prometheus configuration: `../prometheus/prometheus.yml`
+- Grafana datasource provisioning: `../grafana/provisioning/datasources/datasource.yml`
+- Grafana LLM App Plugin documentation
+- Prometheus documentation
+- Docker Compose documentation
