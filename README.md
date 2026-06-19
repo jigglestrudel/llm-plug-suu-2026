@@ -191,10 +191,17 @@ The demonstration shows how LLM functionality can be connected with observabilit
 A typical demo scenario is:
 
 1. Start the stack according to the start-up instructions.
-2. Send a manual request to the chatbot or start the load generator.
-3. Observe metrics in Prometheus.
-4. Open Grafana and inspect the Prometheus datasource.
-5. Use the Grafana LLM plugin with a configured external LLM endpoint to assist with analysis.
+![](docs/images/stack.png)
+2. Send a manual request to the chatbot or start the load generator. (Image below)
+![](docs/images/chatbot.png)
+3. Open Grafana and inspect the LLM Plug configuration. (Image below)
+![](docs/images/grafanallmplug.png)
+4. Use the Grafana LLM plugin with a configured external LLM endpoint to assist with analysis.
+![](docs/images/aioptions.png)
+![](docs/images/generated_ai.png)
+![](docs/images/aidashboard.png)
+
+
 
 ## 10. Summary
 

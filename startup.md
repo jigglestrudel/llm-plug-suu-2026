@@ -181,6 +181,10 @@ docker compose --profile load down -v
 docker compose --profile load up -d --build --force-recreate
 ```
 
+## Grafana LLM Plug
+
+The Grafana LLM Plug should be automatically installed and turned on. If you don't see options to use the functionalitites provided by the plugin go to `Settings > Plugins > LLM` and configure your endpoint. 
+
 ## Test the chatbot
 
 Send a test request:
