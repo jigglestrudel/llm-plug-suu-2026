@@ -192,9 +192,15 @@ A typical demo scenario is:
 
 1. Start the stack according to the start-up instructions.
 2. Send a manual request to the chatbot or start the load generator.
+
+![](/docs/images/frontend.png)
+
 3. Observe metrics in Prometheus.
 4. Open Grafana and inspect the Prometheus datasource.
 5. Use the Grafana LLM plugin with a configured external LLM endpoint to assist with analysis.
+
+
+
 
 ## 10. Summary
 
